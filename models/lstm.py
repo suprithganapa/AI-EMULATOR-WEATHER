@@ -24,8 +24,8 @@ class LSTMEmulator(nn.Module):
     def forward(self, x):
         # x: (batch, time, features)
         _, (h_n, _) = self.lstm(x)
-        features = h_n[-1]  # last layer hidden state
 
+        features = h_n[-1]
         features = self.fc(features)
 
         reg_out = self.reg_head(features)

@@ -6,16 +6,19 @@ from datasets.window_dataset import WeatherWindowDataset
 from models.lstm import LSTMEmulator
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-DATASET_PATH = "data/processed/nasa_power_labeled.csv"
+DATASET_PATH = "data/processed/nasa_power_labeled_v2.csv"
 
 EPOCHS = 10
 BATCH_SIZE = 128
 LR = 1e-3
 HIDDEN_SIZE = 64
+NUM_CLASSES = 10
+NUM_REG_OUTPUTS = 3
 
 
 def main():
     dataset = WeatherWindowDataset(DATASET_PATH)
+
     train_size = int(0.7 * len(dataset))
     val_size = int(0.15 * len(dataset))
     test_size = len(dataset) - train_size - val_size
@@ -27,11 +30,12 @@ def main():
     train_loader = DataLoader(train_ds, batch_size=BATCH_SIZE, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=BATCH_SIZE)
 
+    # ✅ Correct model initialization
     model = LSTMEmulator(
         num_features=5,
         hidden_size=HIDDEN_SIZE,
-        num_reg_outputs=3,
-        num_cls_outputs=5
+        num_reg_outputs=NUM_REG_OUTPUTS,
+        num_cls_outputs=NUM_CLASSES
     ).to(DEVICE)
 
     reg_loss_fn = nn.MSELoss()
@@ -40,10 +44,12 @@ def main():
 
     for epoch in range(EPOCHS):
         model.train()
-        train_loss = 0
+        train_loss = 0.0
 
         for x, y_reg, y_cls in train_loader:
-            x, y_reg, y_cls = x.to(DEVICE), y_reg.to(DEVICE), y_cls.to(DEVICE)
+            x = x.to(DEVICE)
+            y_reg = y_reg.to(DEVICE)
+            y_cls = y_cls.to(DEVICE)
 
             optimizer.zero_grad()
             pred_reg, pred_cls = model(x)
@@ -57,10 +63,13 @@ def main():
         train_loss /= len(train_loader)
 
         model.eval()
-        val_loss = 0
+        val_loss = 0.0
         with torch.no_grad():
             for x, y_reg, y_cls in val_loader:
-                x, y_reg, y_cls = x.to(DEVICE), y_reg.to(DEVICE), y_cls.to(DEVICE)
+                x = x.to(DEVICE)
+                y_reg = y_reg.to(DEVICE)
+                y_cls = y_cls.to(DEVICE)
+
                 pred_reg, pred_cls = model(x)
                 val_loss += (
                     reg_loss_fn(pred_reg, y_reg) +

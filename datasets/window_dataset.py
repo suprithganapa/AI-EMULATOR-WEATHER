@@ -4,16 +4,21 @@ import torch
 from torch.utils.data import Dataset
 
 
-class WeatherWindowDataset(Dataset):
-    def __init__(self, csv_path, window_size=6):
+class WeatherWindowDatasetHorizon(Dataset):
+    def __init__(self, csv_path, horizon_hours, window_size=6):
+        """
+        horizon_hours: 1, 3, 6, 12, or 24
+        """
         self.df = pd.read_csv(csv_path, parse_dates=["time"])
         self.window_size = window_size
+        self.horizon = horizon_hours
 
         self.feature_cols = ["rain", "temp", "wind", "humidity", "pressure"]
         self.reg_targets = ["rain", "temp", "wind"]
+
         self.cls_targets = [
-            "cloudburst", "thunderstorm",
-            "heatwave", "coldwave", "cyclone_like"
+            "cloudburst", "thunderstorm", "heatwave", "coldwave", "cyclone_like",
+            "heavy_rain", "high_wind", "fog", "drought", "humidity_extreme"
         ]
 
         self.samples = self._build_samples()
@@ -26,13 +31,15 @@ class WeatherWindowDataset(Dataset):
 
             X = city_df[self.feature_cols].values
             y_reg = city_df[self.reg_targets].values
-            y_cls = city_df[self.cls_targets].values
+            y_cls = city_df[self.cls_targets].astype(int).values
 
-            for i in range(self.window_size, len(city_df)):
+            max_index = len(city_df) - self.horizon
+
+            for i in range(self.window_size, max_index):
                 samples.append((
                     X[i - self.window_size:i],
-                    y_reg[i],
-                    y_cls[i]
+                    y_reg[i + self.horizon],
+                    y_cls[i + self.horizon]
                 ))
 
         return samples

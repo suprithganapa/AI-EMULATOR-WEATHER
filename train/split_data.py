@@ -1,7 +1,7 @@
 from torch.utils.data import random_split
 from datasets.window_dataset import WeatherWindowDataset
 
-DATASET_PATH = "data/processed/nasa_power_labeled.csv"
+DATASET_PATH = "datasets/weather.csv"
 
 def get_datasets():
     dataset = WeatherWindowDataset(DATASET_PATH)

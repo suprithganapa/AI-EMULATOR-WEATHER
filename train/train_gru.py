@@ -6,7 +6,7 @@ from datasets.window_dataset import WeatherWindowDataset
 from models.gru import GRUEmulator
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
-DATASET_PATH = "data/processed/nasa_power_labeled.csv"
+DATASET_PATH = "data/processed/nasa_power_labeled_v2.csv"
 
 EPOCHS = 10
 BATCH_SIZE = 128
